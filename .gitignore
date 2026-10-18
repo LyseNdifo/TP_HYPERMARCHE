@@ -1,0 +1,26 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+
+# Fichiers générés par dbt (se recréent avec dbt deps / dbt run)
+target/
+dbt_packages/
+logs/
+.user.yml
+
+# Sécurité
+profiles.yml
+.env
+
+# Fichiers temporaires Office / Power BI (ouverts dans Excel, Word...)
+~$*
+*.tmp
+
+# Système
+.DS_Store
+Thumbs.db
+
+# Les données et autres fichiers ne sont pas versionnés
+Données_source/
+autres
