@@ -24,3 +24,4 @@ Thumbs.db
 # Les données et autres fichiers ne sont pas versionnés
 Données_source/
 autres
+seeds/

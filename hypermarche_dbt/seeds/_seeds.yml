@@ -1,0 +1,166 @@
+version: 2
+
+# Couche RAW (Bronze) : copie fidèle des fichiers sources, chargée par dbt seed dans le schéma raw.
+# Types forcés avec column_types : dates en date, codes en varchar, montants en numeric.
+
+seeds:
+
+  - name: raw_hypermarche_achats
+    description: "Copie fidèle de l'onglet Achats de Hypermarché.xlsx. Une ligne = une ligne de commande. 13 332 lignes, 21 colonnes."
+    config:
+      column_types:
+        "ID ligne": integer
+        "Ref Commande": varchar
+        "Date de commande": date
+        "Mode d'expédition": varchar
+        "Date d'expédition": date
+        "Date chargement": varchar
+        "Code Client": varchar
+        "Nom du client": varchar
+        "Segment": varchar
+        "Ville": varchar
+        "Région": varchar
+        "Pays": varchar
+        "Zone géographique": varchar
+        "Code Produit": varchar
+        "Catégorie": varchar
+        "Sous-catégorie": varchar
+        "Nom du produit": varchar
+        "Montant des ventes": numeric(18,4)
+        "Quantité": integer
+        "Remise": numeric(5,2)
+        "Profit": numeric(18,4)
+    columns:
+      - name: "ID ligne"
+        description: "Numéro de ligne (non unique seul)."
+      - name: "Ref Commande"
+        description: "Référence de commande."
+      - name: "Date de commande"
+        description: "Date de la commande."
+      - name: "Mode d'expédition"
+        description: "Mode d'expédition."
+      - name: "Date d'expédition"
+        description: "Date d'expédition."
+      - name: "Date chargement"
+        description: "Date de chargement au format AAAAMMJJ (convertie en staging)."
+      - name: "Code Client"
+        description: "Code client."
+      - name: "Nom du client"
+        description: "Nom du client."
+      - name: "Segment"
+        description: "Segment client."
+      - name: "Ville"
+        description: "Ville du point de vente."
+      - name: "Région"
+        description: "Région."
+      - name: "Pays"
+        description: "Pays."
+      - name: "Zone géographique"
+        description: "Zone (Nord, Centre, Sud)."
+      - name: "Code Produit"
+        description: "Code produit."
+      - name: "Catégorie"
+        description: "Catégorie (non nettoyée)."
+      - name: "Sous-catégorie"
+        description: "Sous-catégorie (non nettoyée : 'scolaire' / 'Scolaire')."
+      - name: "Nom du produit"
+        description: "Libellé du produit."
+      - name: "Montant des ventes"
+        description: "Montant des ventes."
+      - name: "Quantité"
+        description: "Quantité."
+      - name: "Remise"
+        description: "Taux de remise."
+      - name: "Profit"
+        description: "Profit."
+
+  - name: raw_retours
+    description: "Copie fidèle de Retours.csv (encodage cp1252, séparateur ;). Commandes retournées et motif. 293 lignes."
+    config:
+      column_types:
+        "NUM_COMMANDE": varchar
+        "RETOURNE": varchar
+        "MOTIF": varchar
+    columns:
+      - name: "NUM_COMMANDE"
+        description: "Référence de la commande retournée."
+      - name: "RETOURNE"
+        description: "'Oui' si retournée."
+      - name: "MOTIF"
+        description: "Motif du retour (non harmonisé)."
+
+  - name: raw_factures_2022
+    description: "Copie fidèle de Factures_2022.xlsx. Une facture par commande."
+    config:
+      column_types:
+        "Ref Commande": varchar
+        "Année Facture": integer
+        "Date Facture": integer
+    columns:
+      - name: "Ref Commande"
+        description: "Référence de la commande facturée."
+      - name: "Année Facture"
+        description: "Année de facturation."
+      - name: "Date Facture"
+        description: "Date de facture en numéro de série Excel (convertie en staging)."
+
+  - name: raw_factures_2023
+    description: "Copie fidèle de Factures_2023.xlsx. Une facture par commande."
+    config:
+      column_types:
+        "Ref Commande": varchar
+        "Année Facture": integer
+        "Date Facture": integer
+    columns:
+      - name: "Ref Commande"
+        description: "Référence de la commande facturée."
+      - name: "Année Facture"
+        description: "Année de facturation."
+      - name: "Date Facture"
+        description: "Date de facture en numéro de série Excel (convertie en staging)."
+
+  - name: raw_factures_2024
+    description: "Copie fidèle de Factures_2024.xlsx. Une facture par commande."
+    config:
+      column_types:
+        "Ref Commande": varchar
+        "Année Facture": integer
+        "Date Facture": integer
+    columns:
+      - name: "Ref Commande"
+        description: "Référence de la commande facturée."
+      - name: "Année Facture"
+        description: "Année de facturation."
+      - name: "Date Facture"
+        description: "Date de facture en numéro de série Excel (convertie en staging)."
+
+  - name: raw_factures_2025
+    description: "Copie fidèle de Factures_2025.xlsx. Une facture par commande."
+    config:
+      column_types:
+        "Ref Commande": varchar
+        "Année Facture": integer
+        "Date Facture": integer
+    columns:
+      - name: "Ref Commande"
+        description: "Référence de la commande facturée."
+      - name: "Année Facture"
+        description: "Année de facturation."
+      - name: "Date Facture"
+        description: "Date de facture en numéro de série Excel (convertie en staging)."
+
+  - name: raw_factures_2026
+    description: "Copie fidèle de Factures_2026.xlsx. Une facture par commande."
+    config:
+      column_types:
+        "Ref Commande": varchar
+        "Année Facture": integer
+        "Date Facture": integer
+    columns:
+      - name: "Ref Commande"
+        description: "Référence de la commande facturée."
+      - name: "Année Facture"
+        description: "Année de facturation."
+      - name: "Date Facture"
+        description: "Date de facture en numéro de série Excel (convertie en staging)."
+

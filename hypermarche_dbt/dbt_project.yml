@@ -1,0 +1,35 @@
+name: 'hypermarche_dbt'
+version: '1.0.0'
+profile: 'hypermarche'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  date_debut_calendrier: '2022-01-01'
+  date_fin_calendrier: '2027-12-31'
+
+seeds:
+  hypermarche_dbt:
+    +schema: raw
+    +quote_columns: true
+
+models:
+  hypermarche_dbt:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
