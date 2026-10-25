@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: int_commandes
+    description: >
+      Une ligne par référence de commande : agrégation de stg_ventes (nombre de lignes, montant,
+      date de première ligne), enrichie par LEFT JOIN des retours et des factures.
+    columns:
+      - name: ref_commande
+        description: "Référence de commande (clé du modèle)."
+        data_tests: [unique, not_null]
+      - name: nb_lignes
+        description: "Nombre de lignes de vente de la commande."
+      - name: montant_commande
+        description: "Somme des montants de vente de la commande."
+      - name: date_premiere_ligne
+        description: "Plus ancienne date de commande parmi les lignes."
+      - name: est_retournee
+        description: "Vrai si la commande figure dans les retours."
+      - name: statut_retour
+        description: "'Retournée' ou 'Non retournée'."
+      - name: motif_retour
+        description: "Motif du retour, 'Sans retour' par défaut."
+      - name: est_facturee
+        description: "Vrai si une facture existe pour la commande."
+      - name: statut_facturation
+        description: "'Facturée' ou 'Non facturée'."
+      - name: date_facture
+        description: "Date de facture (NULL si non facturée)."
+      - name: annee_facture
+        description: "Année de facture (NULL si non facturée)."

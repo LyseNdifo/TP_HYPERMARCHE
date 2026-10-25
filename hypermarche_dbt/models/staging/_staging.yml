@@ -1,0 +1,141 @@
+version: 2
+
+# Couche STAGING (Silver) : un modèle par source, renommé, typé, nettoyé. Pas de jointure.
+# Syntaxe dbt >= 1.10 : paramètres des tests sous "arguments:", configuration sous "config:".
+
+models:
+
+  - name: stg_ventes
+    description: >
+      Lignes de vente issues de raw_hypermarche_achats, renommées en snake_case, typées et nettoyées.
+      Grain : une ligne de commande. Clé technique vente_sk = hash(id_ligne, ref_commande),
+      car id_ligne seul n'est pas unique (profilage).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "date_expedition >= date_commande"
+          config:
+            severity: error   # règle métier fondamentale : bloquant si violée (0 cas constaté)
+      - dbt_utils.expression_is_true:
+          name: stg_ventes_chargement_apres_commande
+          arguments:
+            expression: "date_chargement >= date_commande"
+          config:
+            severity: warn    # 159 lignes chargées "avant" leur commande : anomalie source signalée via est_anomalie_chargement
+    columns:
+      - name: vente_sk
+        description: "Clé technique de la ligne de vente (MD5 de id_ligne + ref_commande)."
+        data_tests: [unique, not_null]
+      - name: id_ligne
+        description: "Numéro de ligne d'origine. NON unique seul (la numérotation recommence)."
+        data_tests: [not_null]
+      - name: ref_commande
+        description: "Référence de la commande (peut être réutilisée pour plusieurs clients/dates)."
+        data_tests: [not_null]
+      - name: date_commande
+        description: "Date de la commande."
+        data_tests: [not_null]
+      - name: date_expedition
+        description: "Date d'expédition."
+        data_tests: [not_null]
+      - name: date_chargement
+        description: "Date de chargement des données, convertie depuis le format AAAAMMJJ."
+      - name: est_anomalie_chargement
+        description: "Vrai si la date de chargement est antérieure à la date de commande (anomalie source)."
+      - name: segment
+        description: "Segment client."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Entreprise', 'Entreprise individuelle', 'Grand public']
+      - name: zone_geographique
+        description: "Zone géographique du point de vente."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Nord', 'Centre', 'Sud']
+      - name: categorie
+        description: "Catégorie produit, nettoyée avec la macro nettoyer_libelle."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Fournitures de bureau', 'Mobilier', 'Produits technologiques']
+      - name: sous_categorie
+        description: "Sous-catégorie produit, nettoyée (ex. 'scolaire' -> 'Scolaire')."
+      - name: mode_expedition
+        description: "Mode d'expédition."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Le même jour', 'Prioritaire', 'J+2', 'Tarif normal']
+      - name: quantite
+        description: "Quantité commandée."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: taux_remise
+        description: "Taux de remise appliqué (0 à 0,99)."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 0.99
+      - name: montant_ventes
+        description: "Montant des ventes (CA net de remise)."
+      - name: profit
+        description: "Profit de la ligne (peut être négatif)."
+      - name: annee_commande
+        description: "Année de la date de commande."
+
+  - name: stg_retours
+    description: >
+      Commandes retournées (raw_retours). Grain : une commande retournée.
+      Retourne converti en booléen, motifs corrigés ('déféctueux' -> 'défectueux') et harmonisés.
+    columns:
+      - name: ref_commande
+        description: "Référence de la commande retournée."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ventes')
+                field: ref_commande
+              config:
+                severity: warn   # 4 retours orphelins (IT-2026-...) : anomalie de la source, non corrigeable ici
+      - name: est_retournee
+        description: "Vrai si la commande a été retournée."
+      - name: motif_retour
+        description: "Motif du retour, harmonisé."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Livraison tardive', 'Produits défectueux', 'Non-conformité', 'Adresse non valide',
+                         'Client insatisfait', 'Paiement non valide', 'Produits commandés par erreur',
+                         'Publicité non conforme au produit', 'Client décédé']
+
+  - name: stg_factures
+    description: >
+      Factures 2022 à 2026, empilées par une boucle Jinja (union all des 5 seeds annuels).
+      Date Facture convertie depuis le numéro de série Excel (macro excel_serial_to_date).
+      Grain : une facture = une commande.
+    columns:
+      - name: ref_commande
+        description: "Référence de la commande facturée."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ventes')
+                field: ref_commande
+              config:
+                severity: warn   # 1 facture orpheline (IT-2025-2019502) : anomalie à signaler au service facturation
+      - name: date_facture
+        description: "Date de facturation."
+        data_tests: [not_null]
+      - name: annee_facture
+        description: "Année de facturation."
+      - name: fichier_source
+        description: "Seed d'origine (traçabilité)."

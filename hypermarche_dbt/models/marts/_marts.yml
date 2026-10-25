@@ -1,0 +1,228 @@
+version: 2
+
+# Couche MARTS (Gold) : modèle en étoile consommé par Power BI.
+
+models:
+
+  - name: dim_client
+    description: "Dimension Client. Grain : code client (nom et segment stables, profilage). 983 clients."
+    columns:
+      - name: client_sk
+        description: "Clé technique (MD5 du code client)."
+        data_tests: [unique, not_null]
+      - name: code_client
+        description: "Clé métier du client."
+        data_tests: [unique, not_null]
+      - name: nom_client
+        description: "Nom du client."
+      - name: segment
+        description: "Segment : Entreprise, Entreprise individuelle, Grand public."
+
+  - name: dim_produit
+    description: "Dimension Produit. Grain : (code produit, nom produit), car 26 codes ont 2 libellés (profilage). 2 546 lignes."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['code_produit', 'nom_produit']
+    columns:
+      - name: produit_sk
+        description: "Clé technique (MD5 de code_produit + nom_produit)."
+        data_tests: [unique, not_null]
+      - name: code_produit
+        description: "Code produit (non unique seul)."
+      - name: nom_produit
+        description: "Libellé du produit."
+      - name: sous_categorie
+        description: "Sous-catégorie nettoyée."
+      - name: categorie
+        description: "Catégorie nettoyée."
+
+  - name: dim_point_de_vente
+    description: "Dimension Point de vente. Grain : (ville, région, pays), à cause des homonymes (profilage). 1 069 lignes."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['ville', 'region', 'pays']
+    columns:
+      - name: point_de_vente_sk
+        description: "Clé technique (MD5 de ville + région + pays)."
+        data_tests: [unique, not_null]
+      - name: ville
+        description: "Ville (rôle géographique Ville dans Power BI)."
+      - name: region
+        description: "Région (rôle géographique État ou province)."
+      - name: pays
+        description: "Pays (rôle géographique Pays/Région)."
+      - name: zone_geographique
+        description: "Zone : Nord, Centre, Sud."
+
+  - name: dim_mode_expedition
+    description: "Dimension Mode d'expédition. Grain : mode (4 valeurs), avec un ordre de tri métier."
+    columns:
+      - name: mode_expedition_sk
+        description: "Clé technique (MD5 du mode)."
+        data_tests: [unique, not_null]
+      - name: mode_expedition
+        description: "Libellé du mode d'expédition."
+        data_tests: [unique, not_null]
+      - name: ordre_tri
+        description: "Ordre d'affichage, du plus rapide (1) au plus lent (4). Sert au 'Trier par colonne' de Power BI."
+        data_tests: [unique, not_null]
+
+  - name: dim_commande
+    description: >
+      Dimension Commande. Grain : référence de commande (6 099). Contient uniquement les attributs
+      réellement au niveau commande : statut et motif de retour, statut et date de facturation.
+    columns:
+      - name: commande_sk
+        description: "Clé technique (MD5 de ref_commande)."
+        data_tests: [unique, not_null]
+      - name: ref_commande
+        description: "Référence de commande."
+        data_tests: [unique, not_null]
+      - name: est_retournee
+        description: "Vrai si la commande a été retournée."
+      - name: statut_retour
+        description: "'Retournée' / 'Non retournée'."
+      - name: motif_retour
+        description: "Motif du retour ou 'Sans retour'."
+      - name: est_facturee
+        description: "Vrai si la commande est facturée."
+      - name: statut_facturation
+        description: "'Facturée' / 'Non facturée'."
+      - name: date_facture
+        description: "Date de facture (NULL si non facturée)."
+
+  - name: dim_date
+    description: >
+      Calendrier jour par jour du 01/01/2022 au 31/12/2027 (vars date_debut_calendrier / date_fin_calendrier),
+      généré avec dbt_utils.date_spine, libellés en français. Couvre toutes les dates de commande,
+      d'expédition (jusqu'au 05/01/2027) et de facturation.
+    columns:
+      - name: date_key
+        description: "Clé entière AAAAMMJJ."
+        data_tests: [unique, not_null]
+      - name: date
+        description: "Date du jour (à utiliser pour 'Marquer comme table de dates' dans Power BI)."
+        data_tests: [unique, not_null]
+      - name: libelle_trimestre
+        description: "Ex. 'T1 2024'."
+      - name: nom_mois
+        description: "Nom du mois en français (trier par la colonne mois)."
+      - name: annee_mois
+        description: "Format AAAA-MM."
+      - name: semaine_iso
+        description: "Numéro de semaine ISO."
+      - name: nom_jour
+        description: "Nom du jour en français."
+      - name: est_week_end
+        description: "1 si samedi ou dimanche, sinon 0."
+
+  - name: fct_ventes
+    description: >
+      Table de faits des ventes. Grain : ligne de commande (13 332 lignes, ni perte ni duplication).
+      Clé vente_sk, dimension dégénérée ref_commande, 5 clés de dimension, 3 clés de date, indicateurs.
+    columns:
+      - name: vente_sk
+        description: "Clé technique de la vente."
+        data_tests: [unique, not_null]
+      - name: ref_commande
+        description: "Dimension dégénérée : numéro de commande."
+      - name: client_sk
+        description: "Clé étrangère vers dim_client."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_client')
+                field: client_sk
+      - name: produit_sk
+        description: "Clé étrangère vers dim_produit."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_produit')
+                field: produit_sk
+      - name: point_de_vente_sk
+        description: "Clé étrangère vers dim_point_de_vente."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_point_de_vente')
+                field: point_de_vente_sk
+      - name: mode_expedition_sk
+        description: "Clé étrangère vers dim_mode_expedition."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_mode_expedition')
+                field: mode_expedition_sk
+      - name: commande_sk
+        description: "Clé étrangère vers dim_commande."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_commande')
+                field: commande_sk
+      - name: date_commande_key
+        description: "Clé date de commande (relation active dans Power BI)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: date_expedition_key
+        description: "Clé date d'expédition (relation inactive, USERELATIONSHIP)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: date_facture_key
+        description: "Clé date de facture, NULL si non facturée (relation inactive)."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: quantite
+        description: "Quantité vendue."
+      - name: montant_ventes
+        description: "CA net de remise."
+      - name: taux_remise
+        description: "Taux de remise."
+      - name: montant_brut
+        description: "CA avant remise = montant_ventes / (1 - taux_remise)."
+      - name: montant_remise
+        description: "Montant de la remise = montant_brut - montant_ventes."
+      - name: profit
+        description: "Profit."
+      - name: cout
+        description: "Coût = montant_ventes - profit."
+      - name: montant_retourne
+        description: "Montant de la ligne si la commande a été retournée, sinon 0."
+      - name: delai_expedition_jours
+        description: "Nombre de jours entre commande et expédition."
+
+exposures:
+  - name: rapport_ventes_hypermarche
+    label: "Rapport Power BI - Ventes Hypermarché"
+    type: dashboard
+    maturity: medium
+    description: "Rapport Power BI d'analyse des ventes européennes, construit sur le modèle en étoile du schéma marts."
+    owner:
+      name: "Lyse Priscille NGASSEU NDIFO, Etudiante en M2 BIA à l'Université Lumière Lyon 2"
+    depends_on:
+      - ref('fct_ventes')
+      - ref('dim_client')
+      - ref('dim_produit')
+      - ref('dim_point_de_vente')
+      - ref('dim_commande')
+      - ref('dim_mode_expedition')
+      - ref('dim_date')
